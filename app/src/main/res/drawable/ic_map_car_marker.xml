@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="44dp"
+    android:viewportWidth="44"
+    android:viewportHeight="44">
+    <!-- Emerald Glow Aura -->
+    <path
+        android:fillColor="#44299D8F"
+        android:pathData="M22,2a20,20 0 1,0 0,40a20,20 0 1,0 0,-40z" />
+    <!-- White Sedan Body -->
+    <path
+        android:fillColor="#F5F7F7"
+        android:pathData="M16,10c0,-1.5 2,-2.5 6,-2.5s6,1 6,2.5l1,6v14c0,1.5 -1.5,2.5 -7,2.5s-7,-1 -7,-2.5V16L16,10z" />
+    <!-- Carbon Fiber Black Roof & Windshield -->
+    <path
+        android:fillColor="#101416"
+        android:pathData="M17,15h10l-1,4h-8L17,15zM17.5,20h9v6h-9V20zM17,27h10l-0.8,2.5h-8.4L17,27z" />
+    <!-- Headlights -->
+    <path
+        android:fillColor="#299D8F"
+        android:pathData="M16.2,9.5h2.5v1.2h-2.5zM25.3,9.5h2.5v1.2h-2.5z" />
+</vector>

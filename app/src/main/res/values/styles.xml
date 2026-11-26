@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark-only theme (not DayNight): dialogs, switches and buttons all stay dark. -->
+    <style name="Theme.EadoPlusCockpit" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">@color/emerald_bright</item>
+        <item name="colorOnPrimary">@color/charcoal_bg</item>
+        <item name="colorSecondary">@color/emerald_bright</item>
+        <item name="colorOnSecondary">@color/charcoal_bg</item>
+        <item name="colorSurface">@color/charcoal_surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="android:windowBackground">@color/charcoal_bg</item>
+        <item name="android:colorBackground">@color/charcoal_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

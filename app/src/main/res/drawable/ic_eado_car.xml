@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="240dp"
+    android:viewportWidth="320"
+    android:viewportHeight="240">
+
+    <!-- Soft Ground Shadow -->
+    <path
+        android:fillColor="#99020405"
+        android:pathData="M55,186 C55,174 265,174 265,186 C265,198 55,198 55,186 Z" />
+
+    <!-- White Pearl Lower Body & Rear Quarter -->
+    <path
+        android:fillColor="#F2F5F5"
+        android:pathData="M68,142 L82,102 C88,92 106,84 134,82 L192,82 C218,84 234,92 242,104 L254,136 C258,146 256,162 248,168 L226,172 L94,172 L72,166 C64,160 64,150 68,142 Z" />
+
+    <!-- Black Carbon Fiber Roof & Panoramic Glass -->
+    <path
+        android:fillColor="#111618"
+        android:pathData="M98,100 C110,87 132,83 162,83 C192,83 212,87 224,100 L212,112 L108,112 Z" />
+
+    <!-- Rear Windshield (Dark Tinted Glass) -->
+    <path
+        android:fillColor="#0B0F10"
+        android:pathData="M92,114 L228,114 L236,130 L84,130 Z" />
+
+    <!-- Black Ducktail Sport Spoiler -->
+    <path
+        android:fillColor="#0D1113"
+        android:pathData="M78,131 L242,131 L245,135 L75,135 Z" />
+
+    <!-- Full-Width Changan LED Red Taillights -->
+    <path
+        android:fillColor="#D92626"
+        android:pathData="M74,138 L138,141 L182,141 L246,138 L244,145 L182,144 L138,144 L76,145 Z" />
+    <path
+        android:fillColor="#FF5252"
+        android:pathData="M78,140 L125,142 L125,143.5 L78,142 ZM195,142 L242,140 L242,142 L195,143.5 Z" />
+
+    <!-- Rear Diffuser & Dual Exhaust Tips -->
+    <path
+        android:fillColor="#121719"
+        android:pathData="M86,160 L234,160 L228,173 L92,173 Z" />
+    <path
+        android:fillColor="#9EB3AF"
+        android:pathData="M100,164 L124,164 L122,170 L102,170 ZM196,164 L220,164 L218,170 L198,170 Z" />
+
+    <!-- Wheels (Two-Tone Black & Machined) -->
+    <path
+        android:fillColor="#0A0D0E"
+        android:pathData="M92,155a18,22 0 1,0 0,44a18,22 0 1,0 0,-44z" />
+    <path
+        android:fillColor="#8FA3A0"
+        android:pathData="M92,162a11,14 0 1,0 0,28a11,14 0 1,0 0,-28z" />
+    <path
+        android:fillColor="#0A0D0E"
+        android:pathData="M228,155a18,22 0 1,0 0,44a18,22 0 1,0 0,-44z" />
+    <path
+        android:fillColor="#8FA3A0"
+        android:pathData="M228,162a11,14 0 1,0 0,28a11,14 0 1,0 0,-28z" />
+</vector>
