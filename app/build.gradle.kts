@@ -9,10 +9,10 @@ android {
 
     defaultConfig {
         applicationId = "com.custom.eado.cockpit"
-        minSdk = 33
+        minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0-EadoPlus"
+        versionCode = 1
+        versionName = "1.0.0-EadoPlus"
     }
 
     buildTypes {
@@ -36,11 +36,6 @@ android {
 
     buildFeatures {
         viewBinding = true
-    }
-
-    lint {
-        // The launcher needs to list every installed app (it is the Home screen).
-        disable += "QueryAllPackagesPermission"
     }
 }
 

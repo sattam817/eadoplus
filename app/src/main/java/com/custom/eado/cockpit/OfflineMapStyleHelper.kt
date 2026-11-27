@@ -1,12 +1,9 @@
 package com.custom.eado.cockpit
 
 import android.content.Context
-import org.json.JSONObject
 import java.io.File
 
 object OfflineMapStyleHelper {
-
-    const val DEFAULT_FILE_NAME = "saudi_offline.mbtiles"
 
     /**
      * Checks external app directory for offline Riyadh/Qassim/Saudi .mbtiles file.
@@ -14,7 +11,7 @@ object OfflineMapStyleHelper {
      */
     fun getOfflineMbtilesFile(context: Context): File? {
         val dir = context.getExternalFilesDir(null) ?: return null
-        val defaultFile = File(dir, DEFAULT_FILE_NAME)
+        val defaultFile = File(dir, "saudi_offline.mbtiles")
         if (defaultFile.exists() && defaultFile.length() > 0) return defaultFile
 
         // Fallback: pick any .mbtiles file placed inside the app's files folder
@@ -29,7 +26,7 @@ object OfflineMapStyleHelper {
             """
             "openmaptiles": {
               "type": "vector",
-              "url": ${JSONObject.quote("mbtiles://" + mbtilesFile.absolutePath)}
+              "url": "mbtiles://${mbtilesFile.absolutePath}"
             }
             """
         } else {
@@ -50,7 +47,7 @@ object OfflineMapStyleHelper {
               "type": "line",
               "source": "openmaptiles",
               "source-layer": "transportation",
-              "filter": ["in", "class", "secondary", "tertiary", "minor", "service", "residential", "unclassified"],
+              "filter": ["!in", "class", "motorway", "trunk", "primary"],
               "paint": {
                 "line-color": "#132926",
                 "line-width": 1.3

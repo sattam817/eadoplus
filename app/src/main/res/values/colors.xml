@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="charcoal_bg">#080B0C</color>
-    <color name="charcoal_surface">#0F1416</color>
-    <color name="charcoal_dock">#CC0C1113</color>
+    <color name="charcoal_surface">#0E1416</color>
+    <color name="charcoal_dock">#D90B1012</color>
     <color name="emerald_primary">#165B53</color>
     <color name="emerald_glow">#1E756B</color>
     <color name="emerald_bright">#299D8F</color>
-    <color name="emerald_subtle">#33165B53</color>
-    <color name="text_primary">#F4F7F6</color>
+    <color name="emerald_subtle">#261E756B</color>
+    <color name="text_primary">#F5F8F7</color>
     <color name="text_secondary">#9EB3AF</color>
     <color name="transparent">#00000000</color>
 </resources>

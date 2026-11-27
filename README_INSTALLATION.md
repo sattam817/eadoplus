@@ -1,43 +1,18 @@
-# Eado Plus Cockpit Launcher (Carlinkit AI Box — Android 13)
+# Eado Plus Cockpit Launcher (Android 13 / 14 / 15)
 
-النسخة 1.1.0 — الحد الأدنى للنظام: Android 13 (API 33).
-
-## 1. بناء ملف APK في Android Studio
-1. افتح **Android Studio** (إصدار حديث يدعم AGP 8.7) واختر **Open** ثم حدد مجلد `EadoPlusCockpitLauncher`.
-   المشروع يحتوي على `gradle-wrapper.properties` (Gradle 8.9) فسيحمّله Android Studio تلقائياً.
-2. انتظر حتى ينتهي Gradle من تحميل `MapLibre Native` وأدوات البناء (يحتاج إنترنت أول مرة فقط).
-3. (اختياري) لاستبدال رسمة السيارة بصورتك المفرغة: ضع `ic_eado_car.png` في
-   `app/src/main/res/drawable/` واحذف `ic_eado_car.xml`.
-4. **Build → Build Bundle(s) / APK(s) → Build APK(s)**، والملف الناتج:
+## 1. فتح المشروع وبناء ملف APK في Android Studio
+1. افتح برنامج **Android Studio** واختر **Open** ثم حدد مجلد `EadoPlusCockpitLauncher`.
+2. انتظر حتى ينتهي Gradle من تحميل مكتبة `MapLibre Native` وأدوات البناء.
+3. (اختياري) لاستبدال رسمة السيارة بصورتك المفرغة الخاصة: ضع ملف `ic_eado_car.png` داخل المسار:
+   `app/src/main/res/drawable/ic_eado_car.png` (واحذف `ic_eado_car.xml`).
+4. من القائمة العلوية اختر:
+   **Build -> Build Bundle(s) / APK(s) -> Build APK(s)**
+5. ستجد ملف التثبيت جاهزاً في:
    `app/build/outputs/apk/debug/app-debug.apk`
 
-## 2. التثبيت على الكارلينكت وإعداد الخريطة
-1. ثبّت `app-debug.apk` على الجهاز وافتحه مرة واحدة، ثم اسمح بصلاحية الموقع.
-2. **الخريطة الأوفلاين** (ملف `.mbtiles` بمخطط OpenMapTiles، يمكن توليده بأداة Planetiler):
-   - الطريقة الأسهل: من التطبيق افتح **التطبيقات ← تخصيص الشاشة ← استيراد ملف خريطة (.mbtiles)**
-     واختر الملف. يتم نسخه تلقائياً إلى مكانه الصحيح (لا حاجة للدخول إلى `Android/data`).
-   - الطريقة اليدوية (إن لم يتوفر منتقي ملفات على الجهاز): انسخ الملف باسم `saudi_offline.mbtiles` إلى
-     `/sdcard/Android/data/com.custom.eado.cockpit/files/` مثلاً عبر:
-     `adb push saudi_offline.mbtiles /sdcard/Android/data/com.custom.eado.cockpit/files/`
-   - الخريطة تُحمَّل تلقائياً عند الرجوع للتطبيق، ولا حاجة لإعادة تشغيله.
-3. عيّن **Eado Plus Cockpit** كتطبيق الشاشة الرئيسية الافتراضي (Default Home App) من إعدادات النظام.
-4. **زر العودة إلى نظام إيدو الأصلي:** أول ضغطة على الزر الأيسر (أو الضغط المزدوج على صورة السيارة)
-   تعرض قائمة بلانشرات الجهاز لتختار لانشر الكارلينكت الأصلي، ويُحفظ الاختيار. للتغيير لاحقاً:
-   اضغط مطولاً على الزر الأيسر، أو من **تخصيص الشاشة**.
-5. أبقِ **الزر العائم (Floating Ball)** مفعّلاً كمرجع سريع للرجوع.
-
-## 3. ملاحظات
-- **GPS:** بعض أجهزة Carlinkit لا تحتوي شريحة GPS. إن ظهر على الخريطة "لا يوجد GPS في هذا الجهاز"
-  فلن تعمل السرعة ولا تتبع الموقع؛ يعمل التطبيق كلانشر بدون هذه الميزات.
-- **تقسيم الشاشة:** يعتمد على دعم نظام الجهاز. إن لم يعمل، عطّله من **تخصيص الشاشة**
-  فتُفتح التطبيقات بملء الشاشة.
-- **هدهد:** الحزمة الافتراضية `sa.hudhud.maps` غير مؤكدة؛ إن لم يفتح التطبيق اضغط مطولاً على زر هدهد
-  واختر التطبيق من القائمة.
-- بيانات الخريطة (OpenStreetMap / OpenMapTiles) تتطلب نسب المصدر؛ يظهر نص صغير بذلك أسفل الخريطة
-  ولا تحذفه عند التوزيع.
-
-## 4. بناء APK بدون Android Studio (GitHub Actions)
-1. أنشئ مستودعاً **خاصاً (Private)** على GitHub وارفع إليه كل محتويات هذا المجلد (بما فيه مجلد `.github`).
-2. افتح تبويب **Actions** ← **Build APK** ← **Run workflow** (أو يعمل تلقائياً عند أول رفع).
-3. بعد دقائق افتح التشغيل الناجح ونزّل **EadoPlusCockpit-debug-apk** من قسم Artifacts، ثم فك الضغط لتجد `app-debug.apk`.
-4. إن فشل البناء، انسخ نص الخطأ من سجل الخطوة "Build debug APK" وأرسله لإصلاحه.
+## 2. التثبيت على جهاز Carlinkit وتشغيل الخريطة الأوفلاين
+1. انقل ملف `app-debug.apk` إلى جهاز الكارلينكت وثبّته.
+2. افتح التطبيق مرة واحدة لمنحه صلاحية الموقع الجغرافي (`GPS`) ولينشئ مجلد الملفات الخاص به.
+3. ضع ملف خريطة السعودية/الرياض والقصيم الأوفلاين بصيغة `.mbtiles` باسم `saudi_offline.mbtiles` داخل المسار:
+   `/Android/data/com.custom.eado.cockpit/files/saudi_offline.mbtiles`
+4. من إعدادات نظام الكارلينكت، عيّن **Eado Plus Cockpit** كتطبيق الشاشة الرئيسية الافتراضي (**Default Home App**)، وأبقِ **الزر العائم (Floating Ball)** مفعّلاً كمرجع سريع للرجوع في وضع ملء الشاشة الكامل.

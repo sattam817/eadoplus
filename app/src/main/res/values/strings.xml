@@ -6,51 +6,8 @@
     <string name="dock_hudhud">هدهد</string>
     <string name="dock_apps">التطبيقات</string>
     <string name="speed_unit">KM/H</string>
-    <string name="speed_none">--</string>
     <string name="recenter">إعادة التوسيط</string>
-
-    <!-- Drawer -->
-    <string name="drawer_customize">تخصيص الشاشة</string>
-    <string name="drawer_back">رجوع</string>
-    <string name="drawer_hint">اضغط لفتح التطبيق، أو اضغط مطولاً لفتحه في وضع تقسيم الشاشة</string>
-    <string name="drawer_loading">جارٍ تحميل التطبيقات…</string>
-
-    <!-- Dialogs / settings -->
-    <string name="cancel">إلغاء</string>
-    <string name="close">إغلاق</string>
-    <string name="settings_title">إعدادات الواجهة والتقسيم</string>
-    <string name="settings_message">اسحب لتعديل نسبة مساحة الخريطة العلوية مقابل القسم السفلي:</string>
-    <string name="settings_split_switch">فتح تطبيقات الشريط السفلي في وضع تقسيم الشاشة</string>
-    <string name="settings_choose_oem">اختيار نظام إيدو الأصلي (زر العودة)</string>
-    <string name="settings_import_map">استيراد ملف خريطة (.mbtiles)</string>
-    <string name="settings_map_hint">مجلد الخرائط:\n%s</string>
+    <string name="import_map">استيراد خريطة</string>
+    <string name="settings_title">تخصيص الشاشة والتقسيم</string>
     <string name="reset_defaults">استعادة الإعدادات الافتراضية</string>
-    <string name="settings_reset_done">تمت استعادة الإعدادات الافتراضية</string>
-    <string name="slot_dialog_title">تخصيص الزر رقم %d</string>
-
-    <!-- OEM return -->
-    <string name="oem_dialog_title">اختر نظام إيدو الأصلي (لانشر الجهاز)</string>
-    <string name="oem_none_found">لم يتم العثور على لانشر آخر على الجهاز. استخدم الكرة العائمة للرجوع.</string>
-    <string name="oem_saved">تم حفظ الاختيار</string>
-
-    <!-- Launching -->
-    <string name="toast_not_installed">التطبيق غير مثبت على الجهاز: %s</string>
-    <string name="toast_launch_failed">تعذّر فتح التطبيق</string>
-
-    <!-- Map import -->
-    <string name="import_title">استيراد الخريطة</string>
-    <string name="import_progress">جارٍ النسخ… %1$d MB</string>
-    <string name="import_done">تم استيراد الخريطة</string>
-    <string name="import_invalid">الملف ليس خريطة .mbtiles صالحة</string>
-    <string name="import_failed">فشل استيراد الخريطة</string>
-    <string name="import_no_space">لا توجد مساحة كافية على الجهاز</string>
-    <string name="import_no_picker">لا يوجد منتقي ملفات على الجهاز. انسخ الملف إلى المجلد الموضح في الإعدادات (مثلاً عبر adb push)</string>
-
-    <!-- Status line on the map -->
-    <string name="status_perm_denied">صلاحية الموقع غير ممنوحة</string>
-    <string name="status_no_gps">لا يوجد GPS في هذا الجهاز</string>
-    <string name="status_gps_disabled">خدمة GPS متوقفة</string>
-    <string name="status_waiting_fix">بانتظار إشارة GPS…</string>
-    <string name="status_map_missing">الخريطة الأوفلاين غير موجودة — الإعدادات ← استيراد ملف خريطة</string>
-    <string name="map_attribution">© OpenStreetMap contributors · © OpenMapTiles</string>
 </resources>

@@ -5,9 +5,10 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/charcoal_bg"
-    android:keepScreenOn="true">
+    android:keepScreenOn="true"
+    android:layoutDirection="ltr">
 
-    <!-- 1. Full-Bleed Animated Lane & Charcoal Base Canvas -->
+    <!-- 1. Full-Bleed 3D Perspective Lane & Charcoal Base Canvas -->
     <com.custom.eado.cockpit.LaneTrackCanvasView
         android:id="@+id/laneCanvasView"
         android:layout_width="0dp"
@@ -17,13 +18,13 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- 2. Top Half: Offline MapLibre Container (Zero Borders) -->
+    <!-- 2. Top Half: Offline MapLibre Container (Zero Borders, Seamless Blend) -->
     <FrameLayout
         android:id="@+id/mapContainer"
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHeight_percent="0.50"
+        app:layout_constraintHeight_percent="0.48"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
@@ -32,274 +33,212 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <!-- Seamless bottom feather fade into the lower car area (no hard line) -->
+        <!-- Seamless bottom feather fade dissolving map into lower 3D lane stage -->
         <View
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="96dp"
             android:layout_gravity="bottom"
             android:background="@drawable/bg_seamless_fade"
             android:clickable="false" />
 
-        <!-- Top Left Digital Clock -->
+        <!-- Top-Left Bold Digital Clock (Fixed Left via LTR) -->
         <TextClock
             android:id="@+id/digitalClock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="top|start"
-            android:layout_marginStart="24dp"
+            android:layout_gravity="top|left"
+            android:layout_marginLeft="26dp"
             android:layout_marginTop="24dp"
             android:fontFamily="sans-serif-medium"
             android:format12Hour="hh:mm"
             android:format24Hour="HH:mm"
+            android:shadowColor="#AA000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="8"
             android:textColor="@color/text_primary"
-            android:textSize="40sp" />
+            android:textSize="44sp" />
 
-        <!-- Status line (GPS / map problems). Hidden when everything is fine. -->
-        <TextView
-            android:id="@+id/tvStatus"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top|end"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="28dp"
-            android:layout_marginEnd="20dp"
-            android:background="@drawable/bg_dock_pill"
-            android:maxWidth="260dp"
-            android:paddingStart="16dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="8dp"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp"
-            android:visibility="gone" />
+        <!-- Subtle Top-Right Offline Map (.mbtiles) Importer Button -->
+        <ImageButton
+            android:id="@+id/btnImportMap"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="top|right"
+            android:layout_marginTop="26dp"
+            android:layout_marginRight="20dp"
+            android:alpha="0.72"
+            android:background="@drawable/bg_recenter_btn"
+            android:contentDescription="@string/import_map"
+            android:padding="9dp"
+            android:src="@drawable/ic_import_map" />
 
-        <!-- Map data attribution (required by the OpenStreetMap / OpenMapTiles licences) -->
-        <TextView
-            android:id="@+id/tvAttribution"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|start"
-            android:layout_marginStart="12dp"
-            android:layout_marginBottom="6dp"
-            android:alpha="0.6"
-            android:text="@string/map_attribution"
-            android:textColor="@color/text_secondary"
-            android:textSize="9sp" />
-
-        <!-- Re-center Button (Returns map camera immediately to GPS Eado car marker) -->
+        <!-- Re-center Camera Button -->
         <ImageButton
             android:id="@+id/btnRecenter"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:layout_gravity="bottom|end"
-            android:layout_marginEnd="20dp"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_gravity="bottom|right"
+            android:layout_marginRight="20dp"
             android:layout_marginBottom="20dp"
+            android:alpha="0.85"
             android:background="@drawable/bg_recenter_btn"
             android:contentDescription="@string/recenter"
-            android:padding="10dp"
+            android:padding="9dp"
             android:src="@drawable/ic_recenter" />
     </FrameLayout>
 
-    <!-- 3. Bottom Half: Changan Eado Plus White/Carbon Visualization + Speedometer -->
+    <!-- 3. Bottom Half: Real Changan Eado Plus 3D Stage + Right Speedometer -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/carStageContainer"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:layoutDirection="ltr"
         app:layout_constraintBottom_toTopOf="@id/bottomDockContainer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/mapContainer">
 
-        <!-- White Changan Eado Plus Car Graphic (Double-tap returns to OEM System) -->
+        <!-- Transparent Changan Eado Plus Photo (Double-tap returns to EDO PLUS Main Menu) -->
         <ImageView
             android:id="@+id/ivEadoCar"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
+            android:layout_width="320dp"
+            android:layout_height="205dp"
             android:contentDescription="@string/dock_eado_plus"
             android:scaleType="fitCenter"
-            android:src="@drawable/ic_eado_car"
+            android:src="@drawable/eado_car"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintDimensionRatio="W,29:21"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHeight_max="210dp"
-            app:layout_constraintHorizontal_bias="0.38"
+            app:layout_constraintHorizontal_bias="0.34"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0.45" />
+            app:layout_constraintVertical_bias="0.46" />
 
-        <!-- Live GPS Speedometer -->
+        <!-- Right-Side Digital Speedometer (Fixed Right via LTR) -->
         <LinearLayout
             android:id="@+id/speedContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="26dp"
+            android:layout_marginRight="26dp"
             android:gravity="center"
             android:orientation="vertical"
-            app:layout_constraintBottom_toBottomOf="@id/ivEadoCar"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/ivEadoCar"
-            app:layout_constraintVertical_bias="0.58">
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintRight_toRightOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_bias="0.68">
 
             <TextView
                 android:id="@+id/tvSpeedValue"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:text="@string/speed_none"
+                android:shadowColor="#AA000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="8"
+                android:text="0"
                 android:textColor="@color/text_primary"
-                android:textSize="48sp" />
+                android:textSize="54sp" />
 
             <TextView
                 android:id="@+id/tvSpeedUnit"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.12"
+                android:letterSpacing="0.14"
                 android:text="@string/speed_unit"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+                android:textSize="14sp" />
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- 4. Bottom Navigation Dock (Left to Right: [Eado Plus] [YouTube] [Hudhud] [Apps]) -->
+    <!-- 4. Sleek Floating Glass Dock Pill (Compact, Borderless Look) -->
     <LinearLayout
         android:id="@+id/bottomDockContainer"
-        android:layout_width="0dp"
-        android:layout_height="104dp"
-        android:layout_marginStart="18dp"
-        android:layout_marginEnd="18dp"
-        android:layout_marginBottom="16dp"
+        android:layout_width="wrap_content"
+        android:layout_height="84dp"
+        android:layout_marginBottom="18dp"
         android:background="@drawable/bg_dock_pill"
         android:baselineAligned="false"
         android:gravity="center"
         android:layoutDirection="ltr"
         android:orientation="horizontal"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <!-- Slot 1 (Far Left): Eado Plus OEM Return -->
+        <!-- Slot 1 (Left): Direct Launch of OEM 'Car' App (Exits Carlinkit to Eado Plus System) -->
         <LinearLayout
             android:id="@+id/btnDockEado"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
-            android:layout_width="0dp"
+            android:layout_width="74dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:src="@drawable/ic_eado_oem" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/dock_eado_plus"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Slot 2: YouTube (Customizable via Long-Press) -->
+        <!-- Slot 2: YouTube (Tap = Clean Launch / Split, Long-Press = Customize) -->
         <LinearLayout
             android:id="@+id/btnDockSlot2"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
-            android:layout_width="0dp"
+            android:layout_width="74dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:layout_marginLeft="8dp"
             android:gravity="center"
             android:orientation="vertical">
 
             <ImageView
                 android:id="@+id/ivDockSlot2"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:src="@drawable/ic_youtube_dock" />
-
-            <TextView
-                android:id="@+id/tvDockSlot2"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:maxLines="1"
-                android:text="@string/dock_youtube"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Slot 3: Hudhud Navigation (Customizable via Long-Press) -->
+        <!-- Slot 3: Hudhud Navigation (Tap = Clean Launch / Split, Long-Press = Customize) -->
         <LinearLayout
             android:id="@+id/btnDockSlot3"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
-            android:layout_width="0dp"
+            android:layout_width="74dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:layout_marginLeft="8dp"
             android:gravity="center"
             android:orientation="vertical">
 
             <ImageView
                 android:id="@+id/ivDockSlot3"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:src="@drawable/ic_hudhud_dock" />
-
-            <TextView
-                android:id="@+id/tvDockSlot3"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:maxLines="1"
-                android:text="@string/dock_hudhud"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Slot 4 (Far Right): App Drawer & Cockpit Settings -->
+        <!-- Slot 4 (Right): Apps Drawer & Cockpit Settings -->
         <LinearLayout
             android:id="@+id/btnDockApps"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
-            android:layout_width="0dp"
+            android:layout_width="74dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:layout_marginLeft="8dp"
             android:gravity="center"
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="52dp"
-                android:layout_height="52dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:src="@drawable/ic_apps_dock" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="@string/dock_apps"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 5. App Drawer & Cockpit Customization Overlay (Clean Back/Close Exit) -->
+    <!-- 5. App Drawer & Cockpit Settings Overlay -->
     <LinearLayout
         android:id="@+id/appDrawerOverlay"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="#F2080B0C"
+        android:background="#F5080B0C"
         android:clickable="true"
         android:focusable="true"
+        android:layoutDirection="rtl"
         android:orientation="vertical"
         android:padding="20dp"
         android:visibility="gone"
@@ -329,15 +268,15 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="@string/drawer_customize"
+                android:text="تخصيص الشاشة"
                 android:textColor="@color/emerald_bright" />
 
             <Button
                 android:id="@+id/btnCloseDrawer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                app:backgroundTint="@color/emerald_primary"
-                android:text="@string/drawer_back"
+                android:backgroundTint="@color/emerald_primary"
+                android:text="رجوع"
                 android:textColor="@color/text_primary" />
         </LinearLayout>
 
@@ -346,24 +285,12 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:layout_marginBottom="12dp"
-            android:text="@string/drawer_hint"
+            android:text="اضغط لفتح التطبيق بالكامل، أو اضغط مطولاً لفتحه في وضع تقسيم الشاشة"
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/tvDrawerLoading"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:padding="16dp"
-            android:text="@string/drawer_loading"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp"
-            android:visibility="gone" />
-
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvAppsGrid"
-            android:clipToPadding="false"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />

@@ -2,25 +2,15 @@ package com.custom.eado.cockpit
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Shader
+import android.graphics.*
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
+import kotlin.math.sin
 
 /**
- * Full-bleed seamless charcoal canvas with animated Emerald-Turquoise lane assist tracks.
- * Zero borders or hard dividing lines so the upper map blends naturally into the car scene.
- *
- * Performance notes (the host is a low-power head unit):
- *  - shaders are built only when the size / tilt changes, never inside onDraw;
- *  - the centre dashes are drawn manually, so no PathEffect is allocated per frame;
- *  - the dash phase is accumulated per frame time, so it is continuous (no jump when the
- *    loop restarts or when the speed factor changes);
- *  - the animator only runs while the window is visible.
+ * Full-bleed 3D perspective emerald lane tracks matching the approved cockpit concept.
+ * Features angled 3D perspective road lanes, moving road flow pulses, and subtle ambient horizon glow.
  */
 class LaneTrackCanvasView @JvmOverloads constructor(
     context: Context,
@@ -33,119 +23,66 @@ class LaneTrackCanvasView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
 
-    private val laneGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val ambientGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+
+    private val laneOuterGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 22f
+        strokeWidth = 24f
         strokeCap = Paint.Cap.ROUND
     }
 
     private val laneCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 5f
+        strokeWidth = 5.5f
         strokeCap = Paint.Cap.ROUND
     }
 
-    private val dashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#55299D8F")
+    private val flowPulsePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 4f
+        strokeWidth = 4.5f
+        strokeCap = Paint.Cap.ROUND
     }
 
-    private val gradientColors = intArrayOf(
-        Color.parseColor("#00165B53"),
-        Color.parseColor("#1E756B"),
-        Color.parseColor("#299D8F"),
-        Color.parseColor("#00080B0C")
-    )
-    private val gradientStops = floatArrayOf(0f, 0.25f, 0.72f, 1f)
+    private var flowPhase = 0f
+    private var breathPhase = 0f
+    private var speedFactor = 0.85f
+    private var steeringOffset = 0f
 
-    // Geometry (rebuilt by rebuildGeometry)
-    private var leftStartX = 0f
-    private var leftStartY = 0f
-    private var leftEndX = 0f
-    private var leftEndY = 0f
-    private var rightStartX = 0f
-    private var rightEndX = 0f
-    private var centerStartX = 0f
-    private var centerStartY = 0f
-    private var centerEndX = 0f
-    private var centerEndY = 0f
-    private var leftShader: Shader? = null
-    private var rightShader: Shader? = null
+    var onCarMotionTick: ((Float, Float) -> Unit)? = null
 
-    private var dashPhase = 0f
-    private var speedFactor = 0.15f
-    private var targetSpeedFactor = 0.15f
-    private var carTiltAngle = 0f
-    private var lastFrameNanos = 0L
-
-    private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-        duration = 1000L
+    private val animator = ValueAnimator.ofFloat(0f, 1000f).apply {
+        duration = 6000L
         repeatCount = ValueAnimator.INFINITE
         interpolator = LinearInterpolator()
         addUpdateListener {
-            val now = System.nanoTime()
-            val dt = if (lastFrameNanos == 0L) 0f else ((now - lastFrameNanos) / 1_000_000_000f).coerceAtMost(0.1f)
-            lastFrameNanos = now
-            // Ease toward the target so changing speed never makes the dashes jump.
-            speedFactor += (targetSpeedFactor - speedFactor) * (dt * 4f).coerceAtMost(1f)
-            dashPhase = (dashPhase + dt * BASE_DASH_SPEED_PX * speedFactor) % DASH_PERIOD
+            val raw = it.animatedValue as Float
+            flowPhase = (raw * 0.45f * speedFactor) % 160f
+            breathPhase = raw * 0.025f
+            val bobY = sin(breathPhase) * (2.5f + speedFactor * 1.5f)
+            val swayX = sin(breathPhase * 0.5f) * 2.0f + steeringOffset * 0.35f
+            onCarMotionTick?.invoke(swayX, bobY)
             invalidate()
         }
     }
 
+    init {
+        animator.start()
+    }
+
     fun updateSpeed(kmh: Int) {
-        targetSpeedFactor = when {
-            kmh <= 2 -> 0.15f
-            kmh < 40 -> 0.8f
-            kmh < 90 -> 1.4f
-            else -> 2.1f
+        speedFactor = when {
+            kmh <= 2 -> 0.55f // Gentle idle cruise animation so lanes always feel alive
+            kmh < 40 -> 1.1f
+            kmh < 90 -> 1.7f
+            else -> 2.4f
         }
     }
 
     fun setTiltOffset(tilt: Float) {
-        val clamped = tilt.coerceIn(-12f, 12f)
-        if (clamped == carTiltAngle) return
-        carTiltAngle = clamped
-        rebuildGeometry()
+        steeringOffset = tilt.coerceIn(-18f, 18f)
         invalidate()
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        rebuildGeometry()
-    }
-
-    private fun rebuildGeometry() {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        if (w <= 0f || h <= 0f) return
-
-        val horizonY = h * 0.04f
-        val bottomY = h * 0.96f
-        val centerOffset = carTiltAngle * 3.5f
-
-        leftStartX = w * 0.08f
-        leftStartY = bottomY
-        leftEndX = w * 0.34f + centerOffset
-        leftEndY = horizonY
-
-        rightStartX = w * 0.92f
-        rightEndX = w * 0.66f + centerOffset
-
-        centerStartX = w * 0.50f
-        centerStartY = bottomY
-        centerEndX = w * 0.50f + centerOffset
-        centerEndY = horizonY + 30f
-
-        leftShader = LinearGradient(
-            leftStartX, leftStartY, leftEndX, leftEndY,
-            gradientColors, gradientStops, Shader.TileMode.CLAMP
-        )
-        rightShader = LinearGradient(
-            rightStartX, leftStartY, rightEndX, leftEndY,
-            gradientColors, gradientStops, Shader.TileMode.CLAMP
-        )
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -154,80 +91,100 @@ class LaneTrackCanvasView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
+        // 1. Deep charcoal base
         canvas.drawRect(0f, 0f, w, h, bgPaint)
 
-        drawTrack(canvas, leftShader, leftStartX, leftStartY, leftEndX, leftEndY)
-        drawTrack(canvas, rightShader, rightStartX, leftStartY, rightEndX, leftEndY)
-        drawCenterDashes(canvas)
+        // 2. Subtle emerald horizon atmosphere behind the car (no glare on car paint)
+        ambientGlowPaint.shader = RadialGradient(
+            w * 0.48f, h * 0.56f, w * 0.65f,
+            intArrayOf(
+                Color.parseColor("#24165B53"),
+                Color.parseColor("#0D0F1816"),
+                Color.parseColor("#00080B0C")
+            ),
+            floatArrayOf(0f, 0.55f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, h * 0.35f, w, h, ambientGlowPaint)
+
+        // 3. 3D Perspective Angled Lane Geometry (Aligned with rear-3/4 angle of Eado Plus)
+        val horizonY = h * 0.42f
+        val bottomY = h * 0.99f
+        val steerShift = steeringOffset * 3.0f
+
+        // Left outer lane rail
+        val lStartX = -w * 0.04f
+        val lStartY = h * 0.80f
+        val lEndX = w * 0.96f + steerShift
+        val lEndY = horizonY
+
+        // Right double-rail lane (matching the iconic double green lines on the right)
+        val r1StartX = w * 0.16f
+        val r1StartY = bottomY
+        val r1EndX = w * 1.06f + steerShift
+        val r1EndY = horizonY + h * 0.08f
+
+        val r2StartX = w * 0.25f
+        val r2StartY = bottomY
+        val r2EndX = w * 1.12f + steerShift
+        val r2EndY = horizonY + h * 0.10f
+
+        draw3DLaneRail(canvas, lStartX, lStartY, lEndX, lEndY, isPrimary = true)
+        draw3DLaneRail(canvas, r1StartX, r1StartY, r1EndX, r1EndY, isPrimary = true)
+        draw3DLaneRail(canvas, r2StartX, r2StartY, r2EndX, r2EndY, isPrimary = false)
+
+        // 4. Moving 3D Perspective Road Pulses along the lane center
+        val cStartX = w * 0.06f
+        val cStartY = h * 0.92f
+        val cEndX = w * 1.02f + steerShift
+        val cEndY = horizonY + h * 0.04f
+
+        flowPulsePaint.shader = LinearGradient(
+            cStartX, cStartY, cEndX, cEndY,
+            intArrayOf(
+                Color.parseColor("#00299D8F"),
+                Color.parseColor("#55299D8F"),
+                Color.parseColor("#221E756B"),
+                Color.parseColor("#00080B0C")
+            ),
+            floatArrayOf(0f, 0.35f, 0.75f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        flowPulsePaint.pathEffect = DashPathEffect(floatArrayOf(36f, 124f), -flowPhase)
+        canvas.drawLine(cStartX, cStartY, cEndX, cEndY, flowPulsePaint)
     }
 
-    private fun drawTrack(canvas: Canvas, shader: Shader?, sx: Float, sy: Float, ex: Float, ey: Float) {
-        laneGlowPaint.shader = shader
+    private fun draw3DLaneRail(
+        canvas: Canvas,
+        startX: Float,
+        startY: Float,
+        endX: Float,
+        endY: Float,
+        isPrimary: Boolean
+    ) {
+        val shader = LinearGradient(
+            startX, startY, endX, endY,
+            intArrayOf(
+                Color.parseColor("#11165B53"),
+                if (isPrimary) Color.parseColor("#268B7E") else Color.parseColor("#1A5E55"),
+                if (isPrimary) Color.parseColor("#1E756B") else Color.parseColor("#144A43"),
+                Color.parseColor("#00080B0C")
+            ),
+            floatArrayOf(0f, 0.25f, 0.72f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        laneOuterGlowPaint.shader = shader
         laneCorePaint.shader = shader
-        canvas.drawLine(sx, sy, ex, ey, laneGlowPaint)
-        canvas.drawLine(sx, sy, ex, ey, laneCorePaint)
-    }
+        laneCorePaint.strokeWidth = if (isPrimary) 5.5f else 3.2f
 
-    /** Dashes travel from the horizon toward the viewer (decreasing distance from the bottom). */
-    private fun drawCenterDashes(canvas: Canvas) {
-        val dx = centerEndX - centerStartX
-        val dy = centerEndY - centerStartY
-        val length = kotlin.math.sqrt(dx * dx + dy * dy)
-        if (length <= 0f) return
-        val ux = dx / length
-        val uy = dy / length
-
-        var start = -dashPhase
-        while (start < length) {
-            val s = start.coerceAtLeast(0f)
-            val e = (start + DASH_ON).coerceAtMost(length)
-            if (e > s) {
-                canvas.drawLine(
-                    centerStartX + ux * s, centerStartY + uy * s,
-                    centerStartX + ux * e, centerStartY + uy * e,
-                    dashPaint
-                )
-            }
-            start += DASH_PERIOD
+        if (isPrimary) {
+            canvas.drawLine(startX, startY, endX, endY, laneOuterGlowPaint)
         }
-    }
-
-    // ---- Animator lifecycle: run only while visible --------------------------------------------
-
-    private fun startOrResume() {
-        if (!isAttachedToWindow || windowVisibility != VISIBLE) return
-        if (!animator.isStarted) {
-            lastFrameNanos = 0L
-            animator.start()
-        } else if (animator.isPaused) {
-            lastFrameNanos = 0L
-            animator.resume()
-        }
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        startOrResume()
-    }
-
-    override fun onWindowVisibilityChanged(visibility: Int) {
-        super.onWindowVisibilityChanged(visibility)
-        if (visibility == VISIBLE) {
-            startOrResume()
-        } else if (animator.isRunning) {
-            animator.pause()
-        }
+        canvas.drawLine(startX, startY, endX, endY, laneCorePaint)
     }
 
     override fun onDetachedFromWindow() {
         animator.cancel()
         super.onDetachedFromWindow()
-    }
-
-    private companion object {
-        const val DASH_ON = 28f
-        const val DASH_OFF = 42f
-        const val DASH_PERIOD = DASH_ON + DASH_OFF
-        const val BASE_DASH_SPEED_PX = 85f // px / second at speedFactor = 1
     }
 }
