@@ -79,7 +79,7 @@ object OfflineMapStyleHelper {
                             if (parts.size == 4) bounds = parts
                         }
                         "json" -> {
-                            val regex = Regex("\"id\"\s*:\s*\"([^\"]+)\"")
+                            val regex = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"")
                             regex.findAll(valStr).forEach { m ->
                                 layers.add(m.groupValues[1])
                             }
