@@ -136,12 +136,23 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
         binding.btnRecenter.setOnClickListener {
             isFollowingGps = true
-            val latLng = LatLng(currentCarPoint.latitude(), currentCarPoint.longitude())
+            startGpsUpdates()
+            val lat = if (isValidSaudiCoordinate(currentCarPoint.latitude(), currentCarPoint.longitude())) {
+                currentCarPoint.latitude()
+            } else {
+                24.7136
+            }
+            val lng = if (isValidSaudiCoordinate(currentCarPoint.latitude(), currentCarPoint.longitude())) {
+                currentCarPoint.longitude()
+            } else {
+                46.6753
+            }
+            val latLng = LatLng(lat, lng)
             mapLibreMap?.animateCamera(
                 CameraUpdateFactory.newCameraPosition(
                     CameraPosition.Builder()
                         .target(latLng)
-                        .zoom(prefs.mapZoom)
+                        .zoom(prefs.mapZoom.coerceIn(15.0, 17.5))
                         .tilt(prefs.mapPitch)
                         .build()
                 ),
@@ -154,21 +165,31 @@ class MainActivity : AppCompatActivity(), LocationListener {
         }
     }
 
+    private fun isValidSaudiCoordinate(lat: Double, lng: Double): Boolean {
+        return lat in 16.0..32.5 && lng in 34.0..56.0
+    }
+
     private fun reloadOfflineMapStyle() {
         val map = mapLibreMap ?: return
+        if (!isValidSaudiCoordinate(prefs.lastLat, prefs.lastLng)) {
+            prefs.lastLat = 24.7136
+            prefs.lastLng = 46.6753
+        }
         val mbtilesFile = OfflineMapStyleHelper.getOfflineMbtilesFile(this)
         val styleJson = OfflineMapStyleHelper.buildStyleJson(mbtilesFile)
 
         map.setStyle(Style.Builder().fromJson(styleJson)) { style ->
             addEadoCarMarkerLayer(style)
 
+            val targetZoom = prefs.mapZoom.coerceIn(15.0, 17.5)
             val savedPos = CameraPosition.Builder()
                 .target(LatLng(prefs.lastLat, prefs.lastLng))
-                .zoom(prefs.mapZoom)
+                .zoom(targetZoom)
                 .tilt(prefs.mapPitch)
                 .bearing(prefs.mapBearing)
                 .build()
             map.cameraPosition = savedPos
+            startGpsUpdates()
         }
     }
 
@@ -176,15 +197,16 @@ class MainActivity : AppCompatActivity(), LocationListener {
         Toast.makeText(this, "جاري استيراد ملف الخريطة...", Toast.LENGTH_SHORT).show()
         Thread {
             try {
-                val dir = getExternalFilesDir(null) ?: filesDir
-                val destFile = File(dir, "saudi_offline.mbtiles")
+                val destFile = File(filesDir, "saudi_offline.mbtiles")
                 contentResolver.openInputStream(uri)?.use { input ->
                     FileOutputStream(destFile).use { output ->
                         input.copyTo(output)
                     }
                 }
+                val info = OfflineMapStyleHelper.inspectMbtiles(destFile)
                 runOnUiThread {
-                    Toast.makeText(this, "تم تفعيل الخريطة بنجاح", Toast.LENGTH_SHORT).show()
+                    val modeText = if (info.isRaster) "خريطة صور" else "خريطة طرق"
+                    Toast.makeText(this, "تم تفعيل ($modeText) بنجاح", Toast.LENGTH_SHORT).show()
                     reloadOfflineMapStyle()
                 }
             } catch (e: Exception) {
@@ -196,34 +218,45 @@ class MainActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun addEadoCarMarkerLayer(style: Style) {
-        val markerBitmap = drawableToBitmap(R.drawable.ic_map_car_marker)
+        val markerBitmap = drawableToBitmap(R.drawable.eado_map_car)
+            ?: drawableToBitmap(R.drawable.ic_map_car_marker)
         if (markerBitmap != null) {
             style.addImage("eado-mini-car", markerBitmap)
         }
         currentCarPoint = Point.fromLngLat(prefs.lastLng, prefs.lastLat)
-        val source = GeoJsonSource("eado-car-source", Feature.fromGeometry(currentCarPoint))
+        val initialFeature = Feature.fromGeometry(currentCarPoint).apply {
+            addNumberProperty("bearing", 0.0)
+        }
+        val source = GeoJsonSource("eado-car-source", initialFeature)
         style.addSource(source)
 
         val layer = SymbolLayer("eado-car-layer", "eado-car-source").withProperties(
             PropertyFactory.iconImage("eado-mini-car"),
+            PropertyFactory.iconSize(0.58f),
             PropertyFactory.iconAllowOverlap(true),
             PropertyFactory.iconIgnorePlacement(true),
-            PropertyFactory.iconRotationAlignment("map")
+            PropertyFactory.iconRotationAlignment("map"),
+            PropertyFactory.iconPitchAlignment("map"),
+            PropertyFactory.iconRotate(org.maplibre.android.style.expressions.Expression.get("bearing"))
         )
-        style.addLayer(layer)
+        val topLayerId = style.layers.lastOrNull()?.id
+        if (topLayerId != null && topLayerId != "eado-car-layer") {
+            style.addLayerAbove(layer, topLayerId)
+        } else {
+            style.addLayer(layer)
+        }
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupCarMotionAndGestures() {
-        // Subtle 3D floating & steering motion synchronized with animated road lanes
-        binding.laneCanvasView.onCarMotionTick = { swayX, bobY ->
-            binding.ivEadoCar.translationX = swayX
-            binding.ivEadoCar.translationY = bobY
-        }
+        binding.ivEadoCar.translationX = 0f
+        binding.ivEadoCar.translationY = 0f
+        binding.ivEadoCar.rotation = 0f
+
+        var accumulatedShift = 0f
 
         val gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onDoubleTap(e: MotionEvent): Boolean {
-                // Double-tap on car returns directly to EDO PLUS main system
                 openOriginalCarSystem()
                 return true
             }
@@ -234,17 +267,16 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 distanceX: Float,
                 distanceY: Float
             ): Boolean {
-                val tilt = (-distanceX * 0.08f).coerceIn(-15f, 15f)
-                binding.laneCanvasView.setTiltOffset(tilt)
-                binding.ivEadoCar.rotation = tilt * 0.25f
+                accumulatedShift = (accumulatedShift - distanceX * 0.65f).coerceIn(-85f, 85f)
+                binding.laneCanvasView.setRoadSteeringShift(accumulatedShift)
                 return true
             }
         })
 
-        binding.ivEadoCar.setOnTouchListener { _, event ->
+        binding.carStageContainer.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_UP || event.action == MotionEvent.ACTION_CANCEL) {
-                binding.laneCanvasView.setTiltOffset(0f)
-                binding.ivEadoCar.animate().rotation(0f).setDuration(250).start()
+                accumulatedShift = 0f
+                binding.laneCanvasView.setRoadSteeringShift(0f)
             }
             gestureDetector.onTouchEvent(event)
             true
@@ -254,12 +286,10 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private fun setupDockButtons() {
         refreshDockIcons()
 
-        // Slot 1 (Left): Direct launch of Carlinkit 'Car' app to exit back to EDO PLUS system
         binding.btnDockEado.setOnClickListener {
             openOriginalCarSystem()
         }
 
-        // Slot 2: YouTube (Tap = Launch cleanly, Long-Press = Customize)
         binding.btnDockSlot2.setOnClickListener {
             launchAppCleanly(prefs.slot2Package, splitMode = false)
         }
@@ -268,7 +298,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
             true
         }
 
-        // Slot 3: Hudhud Navigation (Tap = Launch cleanly, Long-Press = Customize)
         binding.btnDockSlot3.setOnClickListener {
             launchAppCleanly(prefs.slot3Package, splitMode = false)
         }
@@ -277,7 +306,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
             true
         }
 
-        // Slot 4 (Right): Apps Drawer
         binding.btnDockApps.setOnClickListener {
             openAppDrawer()
         }
@@ -330,14 +358,9 @@ class MainActivity : AppCompatActivity(), LocationListener {
         }
     }
 
-    /**
-     * Finds and launches the Carlinkit OEM 'Car' app directly by label ("Car") so it exits
-     * Carlinkit straight back to the Changan EDO PLUS main screen without showing launcher pickers.
-     */
     private fun openOriginalCarSystem() {
         val pm = packageManager
 
-        // 1. Check saved OEM package first
         val savedOem = prefs.oemLauncherPackage
         if (savedOem.isNotEmpty() && savedOem != packageName) {
             val savedIntent = pm.getLaunchIntentForPackage(savedOem)
@@ -348,7 +371,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
             }
         }
 
-        // 2. Scan installed apps for the exact "Car" app visible in Carlinkit app drawer
         val installedApps = pm.getInstalledApplications(0)
         for (app in installedApps) {
             if (app.packageName == packageName) continue
@@ -367,7 +389,6 @@ class MainActivity : AppCompatActivity(), LocationListener {
             }
         }
 
-        // 3. Fallback known Carlinkit exit-to-OEM package names
         val knownOemPackages = listOf(
             "com.autokit.car",
             "com.carlinkit.car",
@@ -505,25 +526,55 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
     @SuppressLint("MissingPermission")
     private fun startGpsUpdates() {
-        locationManager = getSystemService(LOCATION_SERVICE) as LocationManager
-        try {
-            locationManager?.requestLocationUpdates(
-                LocationManager.GPS_PROVIDER,
-                1000L,
-                1f,
-                this
-            )
-            val lastKnown = locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-            if (lastKnown != null) {
-                onLocationChanged(lastKnown)
+        val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+        locationManager = lm
+        val providers = listOfNotNull(
+            LocationManager.GPS_PROVIDER,
+            LocationManager.NETWORK_PROVIDER,
+            LocationManager.PASSIVE_PROVIDER,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) LocationManager.FUSED_PROVIDER else null
+        )
+
+        var bestLast: Location? = null
+        for (provider in providers) {
+            try {
+                if (provider == LocationManager.PASSIVE_PROVIDER || lm.allProviders.contains(provider)) {
+                    lm.requestLocationUpdates(provider, 700L, 0.5f, this)
+                }
+                val lastLoc = lm.getLastKnownLocation(provider)
+                if (lastLoc != null && isValidSaudiCoordinate(lastLoc.latitude, lastLoc.longitude)) {
+                    if (bestLast == null || isBetterLocation(lastLoc, bestLast!!)) {
+                        bestLast = lastLoc
+                    }
+                }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
         }
+
+        if (bestLast != null) {
+            onLocationChanged(bestLast!!)
+        }
+    }
+
+    private fun isBetterLocation(candidate: Location, currentBest: Location): Boolean {
+        val timeDelta = candidate.time - currentBest.time
+        if (timeDelta > 3000L) return true
+        if (timeDelta < -3000L) return false
+        val accuracyDelta = (candidate.accuracy - currentBest.accuracy).toInt()
+        val isMoreAccurate = accuracyDelta < 0
+        val isSignificantlyLessAccurate = accuracyDelta > 200
+        val isFromSameProvider = candidate.provider == currentBest.provider
+        if (isMoreAccurate) return true
+        if (timeDelta >= 0 && !isSignificantlyLessAccurate) return true
+        return isFromSameProvider && timeDelta >= 0
     }
 
     override fun onLocationChanged(location: Location) {
         val lat = location.latitude
         val lng = location.longitude
+        if (!isValidSaudiCoordinate(lat, lng)) {
+            return
+        }
         prefs.lastLat = lat
         prefs.lastLng = lng
 
@@ -531,21 +582,25 @@ class MainActivity : AppCompatActivity(), LocationListener {
         binding.tvSpeedValue.text = kmh.toString()
         binding.laneCanvasView.updateSpeed(kmh)
 
+        val carHeading = if (location.hasBearing() && kmh > 2) location.bearing.toDouble() else 0.0
         currentCarPoint = Point.fromLngLat(lng, lat)
         mapLibreMap?.getStyle { style ->
             val source = style.getSourceAs<GeoJsonSource>("eado-car-source")
-            source?.setGeoJson(Feature.fromGeometry(currentCarPoint))
+            val carFeature = Feature.fromGeometry(currentCarPoint).apply {
+                addNumberProperty("bearing", carHeading)
+            }
+            source?.setGeoJson(carFeature)
         }
 
         if (isFollowingGps) {
             val builder = CameraPosition.Builder()
                 .target(LatLng(lat, lng))
-                .zoom(prefs.mapZoom)
+                .zoom(prefs.mapZoom.coerceAtLeast(15.5))
                 .tilt(prefs.mapPitch)
-            if (location.hasBearing() && kmh > 4) {
+            if (location.hasBearing() && kmh > 3) {
                 builder.bearing(location.bearing.toDouble())
             }
-            mapLibreMap?.animateCamera(CameraUpdateFactory.newCameraPosition(builder.build()), 800)
+            mapLibreMap?.easeCamera(CameraUpdateFactory.newCameraPosition(builder.build()), 750)
         }
     }
 
@@ -571,6 +626,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         super.onResume()
         enableFullBleedImmersiveMode()
         binding.mapView.onResume()
+        startGpsUpdates()
     }
 
     override fun onPause() {

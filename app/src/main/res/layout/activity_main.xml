@@ -177,8 +177,9 @@
             android:orientation="vertical">
 
             <ImageView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="50dp"
+                android:layout_height="50dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_eado_oem" />
         </LinearLayout>
 

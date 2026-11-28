@@ -11,8 +11,8 @@ android {
         applicationId = "com.custom.eado.cockpit"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0-EadoPlus"
+        versionCode = 8
+        versionName = "1.0.8-EadoPlus"
     }
 
     buildTypes {
@@ -47,6 +47,6 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.4")
 
-    // MapLibre Native Android SDK (100% Offline, No API Key Required)
+    // MapLibre Native Android SDK
     implementation("org.maplibre.gl:android-sdk:11.5.1")
 }
