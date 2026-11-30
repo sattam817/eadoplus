@@ -184,8 +184,8 @@ class MainActivity : AppCompatActivity(), LocationListener {
             prefs.lastLat = DEFAULT_LAT
             prefs.lastLng = DEFAULT_LNG
         }
-        val mbtilesFile = OfflineMapStyleHelper.getOfflineMbtilesFile(this)
-        val styleJson = OfflineMapStyleHelper.buildStyleJson(mbtilesFile)
+        val mapFile = OfflineMapStyleHelper.getOfflineMapFile(this)
+        val styleJson = OfflineMapStyleHelper.buildStyleJson(mapFile)
 
         map.setStyle(Style.Builder().fromJson(styleJson)) { style ->
             addEadoCarMarkerLayer(style)
@@ -206,15 +206,39 @@ class MainActivity : AppCompatActivity(), LocationListener {
         Toast.makeText(this, "جاري استيراد ملف الخريطة...", Toast.LENGTH_SHORT).show()
         Thread {
             try {
-                val destFile = File(filesDir, "saudi_offline.mbtiles")
+                val rawName = contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    val nameIndex = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex >= 0 && cursor.moveToFirst()) cursor.getString(nameIndex) else null
+                } ?: uri.lastPathSegment ?: "saudi.pmtiles"
+
+                val isPmtiles = rawName.endsWith(".pmtiles", ignoreCase = true)
+                val destFile = if (isPmtiles) {
+                    File(filesDir, "saudi.pmtiles")
+                } else {
+                    File(filesDir, "saudi_offline.mbtiles")
+                }
+
                 contentResolver.openInputStream(uri)?.use { input ->
                     FileOutputStream(destFile).use { output ->
                         input.copyTo(output)
                     }
                 }
-                val info = OfflineMapStyleHelper.inspectMbtiles(destFile)
+
+                if (isPmtiles) {
+                    val oldMbtiles = File(filesDir, "saudi_offline.mbtiles")
+                    if (oldMbtiles.exists()) oldMbtiles.delete()
+                } else {
+                    val oldPmtiles = File(filesDir, "saudi.pmtiles")
+                    if (oldPmtiles.exists()) oldPmtiles.delete()
+                }
+
+                val info = OfflineMapStyleHelper.inspectMapFile(destFile)
                 runOnUiThread {
-                    val modeText = if (info.isRaster) "خريطة صور" else "خريطة طرق"
+                    val modeText = when {
+                        info.isPmtiles -> "خريطة PMTiles محدثة"
+                        info.isRaster -> "خريطة صور"
+                        else -> "خريطة طرق"
+                    }
                     Toast.makeText(this, "تم تفعيل ($modeText) بنجاح", Toast.LENGTH_SHORT).show()
                     reloadOfflineMapStyle()
                 }
