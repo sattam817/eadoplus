@@ -88,6 +88,11 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        AppUpdater.checkForUpdates(
+            context = this,
+            versionJsonUrl = "https://raw.githubusercontent.com/sattam817/eadoplus/main/version.json",
+            silentIfUpToDate = true
+        )
         prefs = CockpitPrefs(this)
 
         enableFullBleedImmersiveMode()
