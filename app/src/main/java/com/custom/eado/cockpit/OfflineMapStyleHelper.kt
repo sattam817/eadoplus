@@ -9,6 +9,7 @@ object OfflineMapStyleHelper {
     data class MbtilesInfo(
         val file: File,
         val isRaster: Boolean,
+        val isShortbread: Boolean,
         val sourceLayers: Set<String>,
         val minZoom: Int,
         val maxZoom: Int,
@@ -52,6 +53,7 @@ object OfflineMapStyleHelper {
         var maxZoom = 18
         var bounds: List<Double>? = null
         var db: SQLiteDatabase? = null
+
         try {
             db = SQLiteDatabase.openDatabase(
                 file.absolutePath,
@@ -109,10 +111,26 @@ object OfflineMapStyleHelper {
             try { db?.close() } catch (_: Exception) {}
         }
 
+        val isShortbread = layers.contains("streets") ||
+            layers.contains("street_labels") ||
+            layers.contains("water_polygons")
+
         if (layers.isEmpty()) {
-            layers.addAll(listOf("water", "landcover", "landuse", "transportation", "building", "place"))
+            layers.addAll(
+                listOf(
+                    "water",
+                    "landcover",
+                    "landuse",
+                    "park",
+                    "transportation",
+                    "transportation_name",
+                    "building",
+                    "place"
+                )
+            )
         }
-        return MbtilesInfo(file, isRaster, layers, minZoom, maxZoom, bounds)
+
+        return MbtilesInfo(file, isRaster, isShortbread, layers, minZoom, maxZoom, bounds)
     }
 
     fun buildStyleJson(mbtilesFile: File?): String {
@@ -121,9 +139,7 @@ object OfflineMapStyleHelper {
               "type": "raster",
               "tiles": [
                 "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-                "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-                "https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",
-                "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"
               ],
               "tileSize": 256,
               "minzoom": 0,
@@ -137,11 +153,11 @@ object OfflineMapStyleHelper {
               "type": "raster",
               "source": "riyadh_tiles",
               "paint": {
-                "raster-opacity": 1.0,
-                "raster-brightness-min": 0.06,
-                "raster-brightness-max": 0.88,
-                "raster-contrast": 0.14,
-                "raster-saturation": -0.20
+                "raster-opacity": 0.45,
+                "raster-brightness-min": 0.05,
+                "raster-brightness-max": 0.85,
+                "raster-contrast": 0.15,
+                "raster-saturation": -0.25
               }
             }
         """.trimIndent()
@@ -151,6 +167,7 @@ object OfflineMapStyleHelper {
             {
               "version": 8,
               "name": "EadoRiyadhMap",
+              "glyphs": "asset://fonts/{fontstack}/{range}.pbf",
               "sources": {
                 $onlineRasterSource
               },
@@ -174,8 +191,8 @@ object OfflineMapStyleHelper {
             {
               "version": 8,
               "name": "EadoRiyadhOfflineRaster",
+              "glyphs": "asset://fonts/{fontstack}/{range}.pbf",
               "sources": {
-                $onlineRasterSource,
                 "offline_raster": {
                   "type": "raster",
                   "url": "mbtiles://$escapedPath",
@@ -188,7 +205,6 @@ object OfflineMapStyleHelper {
                   "type": "background",
                   "paint": { "background-color": "#0A0F11" }
                 },
-                $onlineRasterLayer,
                 {
                   "id": "offline-raster-layer",
                   "type": "raster",
@@ -205,85 +221,204 @@ object OfflineMapStyleHelper {
             """.trimIndent()
         }
 
-        val hasWater = info.sourceLayers.contains("water")
-        val hasTrans = info.sourceLayers.contains("transportation")
-        val hasBuilding = info.sourceLayers.contains("building")
-        val hasPlace = info.sourceLayers.contains("place")
+        // تحديد أسماء الطبقات حسب Schema (Shortbread أو OpenMapTiles)
+        val waterLayer = if (info.sourceLayers.contains("water_polygons")) "water_polygons" else "water"
+        val parkLayer = when {
+            info.sourceLayers.contains("park") -> "park"
+            info.sourceLayers.contains("land") -> "land"
+            else -> "landuse"
+        }
+        val roadLayer = if (info.sourceLayers.contains("streets")) "streets" else "transportation"
+        val roadLabelLayer = when {
+            info.sourceLayers.contains("street_labels") -> "street_labels"
+            info.sourceLayers.contains("transportation_name") -> "transportation_name"
+            else -> roadLayer
+        }
+        val buildingLayer = if (info.sourceLayers.contains("buildings")) "buildings" else "building"
+        val placeLayer = if (info.sourceLayers.contains("places")) "places" else "place"
+        val roadClassProp = if (info.isShortbread) "kind" else "class"
 
         val vectorLayers = buildList {
-            if (hasWater) {
-                add("""
-                {
-                  "id": "vec-water",
-                  "type": "fill",
-                  "source": "openmaptiles",
-                  "source-layer": "water",
-                  "paint": { "fill-color": "#061014" }
-                }
-                """.trimIndent())
+            // 1. الحدائق والمساحات الخضراء
+            add("""
+            {
+              "id": "vec-parks",
+              "type": "fill",
+              "source": "openmaptiles",
+              "source-layer": "$parkLayer",
+              "paint": {
+                "fill-color": "#0E221D",
+                "fill-opacity": 0.75
+              }
             }
-            if (hasBuilding) {
-                add("""
-                {
-                  "id": "vec-buildings",
-                  "type": "fill",
-                  "source": "openmaptiles",
-                  "source-layer": "building",
-                  "minzoom": 13.0,
-                  "paint": {
-                    "fill-color": "#132024",
-                    "fill-opacity": 0.75
-                  }
-                }
-                """.trimIndent())
+            """.trimIndent())
+
+            // 2. المسطحات المائية
+            add("""
+            {
+              "id": "vec-water",
+              "type": "fill",
+              "source": "openmaptiles",
+              "source-layer": "$waterLayer",
+              "paint": { "fill-color": "#061318" }
             }
-            if (hasTrans) {
-                add("""
-                {
-                  "id": "vec-roads-all",
-                  "type": "line",
-                  "source": "openmaptiles",
-                  "source-layer": "transportation",
-                  "minzoom": 9.0,
-                  "paint": {
-                    "line-color": "#248A7E",
-                    "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1.2, 13, 3.0, 16, 5.5],
-                    "line-opacity": 0.85
-                  }
-                }
-                """.trimIndent())
+            """.trimIndent())
+
+            // 3. الشوارع الفرعية والسكنية
+            add("""
+            {
+              "id": "vec-roads-minor",
+              "type": "line",
+              "source": "openmaptiles",
+              "source-layer": "$roadLayer",
+              "filter": ["!", ["in", "$roadClassProp", "motorway", "trunk", "primary", "secondary"]],
+              "minzoom": 13.0,
+              "layout": {
+                "line-cap": "round",
+                "line-join": "round"
+              },
+              "paint": {
+                "line-color": "#19524B",
+                "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1.3, 16, 4.2],
+                "line-opacity": 0.88
+              }
             }
-            if (hasPlace) {
-                add("""
-                {
-                  "id": "vec-places",
-                  "type": "symbol",
-                  "source": "openmaptiles",
-                  "source-layer": "place",
-                  "minzoom": 10.0,
-                  "layout": {
-                    "text-field": ["coalesce", ["get", "name:ar"], ["get", "name"]],
-                    "text-size": ["interpolate", ["linear"], ["zoom"], 10, 12, 15, 16],
-                    "text-allow-overlap": false
-                  },
-                  "paint": {
-                    "text-color": "#D4E4E0",
-                    "text-halo-color": "#080B0C",
-                    "text-halo-width": 1.8
-                  }
-                }
-                """.trimIndent())
+            """.trimIndent())
+
+            // 4. الطرق الثانوية والشريانية
+            add("""
+            {
+              "id": "vec-roads-secondary",
+              "type": "line",
+              "source": "openmaptiles",
+              "source-layer": "$roadLayer",
+              "filter": ["in", "$roadClassProp", "secondary", "tertiary"],
+              "minzoom": 10.5,
+              "layout": {
+                "line-cap": "round",
+                "line-join": "round"
+              },
+              "paint": {
+                "line-color": "#217A70",
+                "line-width": ["interpolate", ["linear"], ["zoom"], 10.5, 1.8, 14, 4.8, 17, 8.5],
+                "line-opacity": 0.92
+              }
             }
+            """.trimIndent())
+
+            // 5. إطار الطرق السريعة والرئيسية (Casing)
+            add("""
+            {
+              "id": "vec-roads-major-casing",
+              "type": "line",
+              "source": "openmaptiles",
+              "source-layer": "$roadLayer",
+              "filter": ["in", "$roadClassProp", "motorway", "trunk", "primary"],
+              "minzoom": 7.5,
+              "layout": {
+                "line-cap": "round",
+                "line-join": "round"
+              },
+              "paint": {
+                "line-color": "#08211E",
+                "line-width": ["interpolate", ["linear"], ["zoom"], 7.5, 2.8, 13, 7.0, 17, 13.5]
+              }
+            }
+            """.trimIndent())
+
+            // 6. قلب الطرق السريعة والرئيسية
+            add("""
+            {
+              "id": "vec-roads-major",
+              "type": "line",
+              "source": "openmaptiles",
+              "source-layer": "$roadLayer",
+              "filter": ["in", "$roadClassProp", "motorway", "trunk", "primary"],
+              "minzoom": 7.5,
+              "layout": {
+                "line-cap": "round",
+                "line-join": "round"
+              },
+              "paint": {
+                "line-color": "#2DB3A3",
+                "line-width": ["interpolate", ["linear"], ["zoom"], 7.5, 1.6, 13, 4.8, 17, 10.5],
+                "line-opacity": 0.96
+              }
+            }
+            """.trimIndent())
+
+            // 7. المباني ثلاثية الأبعاد (3D Extrusion)
+            add("""
+            {
+              "id": "vec-buildings-3d",
+              "type": "fill-extrusion",
+              "source": "openmaptiles",
+              "source-layer": "$buildingLayer",
+              "minzoom": 14.5,
+              "paint": {
+                "fill-extrusion-color": "#16282E",
+                "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"], 8],
+                "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
+                "fill-extrusion-opacity": 0.82
+              }
+            }
+            """.trimIndent())
+
+            // 8. أسماء الشوارع بالعربية
+            add("""
+            {
+              "id": "vec-road-labels",
+              "type": "symbol",
+              "source": "openmaptiles",
+              "source-layer": "$roadLabelLayer",
+              "minzoom": 12.0,
+              "layout": {
+                "symbol-placement": "line",
+                "text-font": ["Noto Sans Regular"],
+                "text-field": ["coalesce", ["get", "name:ar"], ["get", "name_ar"], ["get", "name"]],
+                "text-size": ["interpolate", ["linear"], ["zoom"], 12, 11.5, 16, 14.5],
+                "text-max-angle": 30,
+                "text-padding": 4
+              },
+              "paint": {
+                "text-color": "#E5F5F1",
+                "text-halo-color": "#080D0F",
+                "text-halo-width": 2.0
+              }
+            }
+            """.trimIndent())
+
+            // 9. أسماء الأحياء والمدن بالعربية
+            add("""
+            {
+              "id": "vec-places",
+              "type": "symbol",
+              "source": "openmaptiles",
+              "source-layer": "$placeLayer",
+              "minzoom": 9.5,
+              "layout": {
+                "text-font": ["Noto Sans Regular"],
+                "text-field": ["coalesce", ["get", "name:ar"], ["get", "name_ar"], ["get", "name"]],
+                "text-size": ["interpolate", ["linear"], ["zoom"], 9.5, 13.5, 15, 17.5],
+                "text-allow-overlap": false
+              },
+              "paint": {
+                "text-color": "#FFFFFF",
+                "text-halo-color": "#080B0C",
+                "text-halo-width": 2.2
+              }
+            }
+            """.trimIndent())
         }
 
-        val layersJoined = if (vectorLayers.isEmpty()) "" else ",\n" + vectorLayers.joinToString(",\n")
+        val layersJoined = vectorLayers.joinToString(",\n")
 
         return """
         {
           "version": 8,
-          "name": "EadoRiyadhVectorHybrid",
+          "name": "EadoRiyadhVectorOffline",
+          "glyphs": "asset://fonts/{fontstack}/{range}.pbf",
           "sources": {
-            $onlineRasterSource,
             "openmaptiles": {
               "type": "vector",
               "url": "mbtiles://$escapedPath"
@@ -295,7 +430,7 @@ object OfflineMapStyleHelper {
               "type": "background",
               "paint": { "background-color": "#0A0F11" }
             },
-            $onlineRasterLayer$layersJoined
+            $layersJoined
           ]
         }
         """.trimIndent()

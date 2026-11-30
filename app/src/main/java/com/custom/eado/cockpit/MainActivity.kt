@@ -35,6 +35,7 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
@@ -46,13 +47,21 @@ import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity(), LocationListener {
 
+    companion object {
+        private const val DEFAULT_LAT = 24.7136
+        private const val DEFAULT_LNG = 46.6753
+        private const val CAR_ICON_SCALE = 0.82f
+        private const val CAR_MIN_SIZE_PX = 64
+    }
+
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: CockpitPrefs
     private var mapLibreMap: MapLibreMap? = null
     private var locationManager: LocationManager? = null
 
     private var isFollowingGps = true
-    private var currentCarPoint: Point = Point.fromLngLat(46.6753, 24.7136)
+    private var lastCarBearing: Double = 0.0
+    private var currentCarPoint: Point = Point.fromLngLat(DEFAULT_LNG, DEFAULT_LAT)
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -140,12 +149,12 @@ class MainActivity : AppCompatActivity(), LocationListener {
             val lat = if (isValidSaudiCoordinate(currentCarPoint.latitude(), currentCarPoint.longitude())) {
                 currentCarPoint.latitude()
             } else {
-                24.7136
+                DEFAULT_LAT
             }
             val lng = if (isValidSaudiCoordinate(currentCarPoint.latitude(), currentCarPoint.longitude())) {
                 currentCarPoint.longitude()
             } else {
-                46.6753
+                DEFAULT_LNG
             }
             val latLng = LatLng(lat, lng)
             mapLibreMap?.animateCamera(
@@ -172,8 +181,8 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private fun reloadOfflineMapStyle() {
         val map = mapLibreMap ?: return
         if (!isValidSaudiCoordinate(prefs.lastLat, prefs.lastLng)) {
-            prefs.lastLat = 24.7136
-            prefs.lastLng = 46.6753
+            prefs.lastLat = DEFAULT_LAT
+            prefs.lastLng = DEFAULT_LNG
         }
         val mbtilesFile = OfflineMapStyleHelper.getOfflineMbtilesFile(this)
         val styleJson = OfflineMapStyleHelper.buildStyleJson(mbtilesFile)
@@ -225,19 +234,19 @@ class MainActivity : AppCompatActivity(), LocationListener {
         }
         currentCarPoint = Point.fromLngLat(prefs.lastLng, prefs.lastLat)
         val initialFeature = Feature.fromGeometry(currentCarPoint).apply {
-            addNumberProperty("bearing", 0.0)
+            addNumberProperty("bearing", lastCarBearing)
         }
         val source = GeoJsonSource("eado-car-source", initialFeature)
         style.addSource(source)
 
         val layer = SymbolLayer("eado-car-layer", "eado-car-source").withProperties(
             PropertyFactory.iconImage("eado-mini-car"),
-            PropertyFactory.iconSize(0.58f),
+            PropertyFactory.iconSize(CAR_ICON_SCALE),
             PropertyFactory.iconAllowOverlap(true),
             PropertyFactory.iconIgnorePlacement(true),
             PropertyFactory.iconRotationAlignment("map"),
             PropertyFactory.iconPitchAlignment("map"),
-            PropertyFactory.iconRotate(org.maplibre.android.style.expressions.Expression.get("bearing"))
+            PropertyFactory.iconRotate(Expression.get("bearing"))
         )
         val topLayerId = style.layers.lastOrNull()?.id
         if (topLayerId != null && topLayerId != "eado-car-layer") {
@@ -582,12 +591,15 @@ class MainActivity : AppCompatActivity(), LocationListener {
         binding.tvSpeedValue.text = kmh.toString()
         binding.laneCanvasView.updateSpeed(kmh)
 
-        val carHeading = if (location.hasBearing() && kmh > 2) location.bearing.toDouble() else 0.0
+        if (location.hasBearing() && kmh > 2) {
+            lastCarBearing = location.bearing.toDouble()
+        }
+
         currentCarPoint = Point.fromLngLat(lng, lat)
         mapLibreMap?.getStyle { style ->
             val source = style.getSourceAs<GeoJsonSource>("eado-car-source")
             val carFeature = Feature.fromGeometry(currentCarPoint).apply {
-                addNumberProperty("bearing", carHeading)
+                addNumberProperty("bearing", lastCarBearing)
             }
             source?.setGeoJson(carFeature)
         }
@@ -598,7 +610,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 .zoom(prefs.mapZoom.coerceAtLeast(15.5))
                 .tilt(prefs.mapPitch)
             if (location.hasBearing() && kmh > 3) {
-                builder.bearing(location.bearing.toDouble())
+                builder.bearing(lastCarBearing)
             }
             mapLibreMap?.easeCamera(CameraUpdateFactory.newCameraPosition(builder.build()), 750)
         }
@@ -607,8 +619,8 @@ class MainActivity : AppCompatActivity(), LocationListener {
     private fun drawableToBitmap(drawableRes: Int): Bitmap? {
         val drawable = ContextCompat.getDrawable(this, drawableRes) ?: return null
         val bitmap = Bitmap.createBitmap(
-            drawable.intrinsicWidth.coerceAtLeast(48),
-            drawable.intrinsicHeight.coerceAtLeast(48),
+            drawable.intrinsicWidth.coerceAtLeast(CAR_MIN_SIZE_PX),
+            drawable.intrinsicHeight.coerceAtLeast(CAR_MIN_SIZE_PX),
             Bitmap.Config.ARGB_8888
         )
         val canvas = Canvas(bitmap)
